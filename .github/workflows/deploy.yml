@@ -1,8 +1,10 @@
 name: Deploy Frontend
 
-# Push ke main: periksa + bangun image (ghcr.io/ideora-tech/hr-employee-frontend:<hash>).
-# Produksi: Actions > "Deploy Frontend" > Run workflow (tag kosong = commit terbaru main).
-# Rilis yang menyentuh backend DAN frontend: naikkan backend dulu sampai sehat.
+# Push ke main: periksa + bangun image (ghcr.io/ideora-tech/hr-employee-frontend:<hash>)
+# lalu OTOMATIS naik ke produksi (sejak 8 Nov 2026).
+# Run workflow manual tetap ada: deploy ulang, atau mundur ke versi lama (isi tag hash lengkap).
+# Rilis yang menyentuh backend DAN frontend: push backend dulu, tunggu run-nya hijau,
+# baru push frontend (web yang memanggil endpoint baru jangan naik lebih dulu).
 # Panduan lengkap: D:\PROJECT-HR\deploy-ci.txt
 
 on:
@@ -81,11 +83,18 @@ jobs:
           {
             echo "### Image frontend siap"
             echo "Commit: \`${GITHUB_SHA}\`"
-            echo "Naikkan ke produksi: Actions > Deploy Frontend > Run workflow."
+            echo "Naik ke produksi otomatis lewat job naikkan."
           } >> "$GITHUB_STEP_SUMMARY"
 
   naikkan:
-    if: github.event_name == 'workflow_dispatch'
+    # Push ke main: otomatis begitu image commit itu selesai dibangun.
+    # Run workflow: tanpa periksa/bangun (keduanya skipped) — always() supaya
+    # job ini tetap jalan walau `bangun` dilewati.
+    needs: bangun
+    if: >-
+      always() &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && needs.bangun.result == 'success'))
     runs-on: ubuntu-24.04
     environment: produksi
     concurrency:
