@@ -39,6 +39,28 @@ function fmtTime(val: string | null | undefined): string {
 
 // ─── status helpers ────────────────────────────────────────────────────────────
 
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+
+/** Nama hari 'YYYY-MM-DD' (dihitung di UTC tengah hari, sama seperti backend). */
+function hariDariTanggal(tanggal: string): string {
+    const d = new Date(`${tanggal}T12:00:00Z`)
+    return Number.isNaN(d.getTime()) ? '-' : HARI[d.getUTCDay()]
+}
+
+/** Kelas yang di-reschedule bisa punya dua baris di tanggal yang sama — ini penanda baris pengganti. */
+function KelasCell({ nama, pengganti }: { nama: string; pengganti: boolean }) {
+    return (
+        <span className="inline-flex items-center gap-2">
+            <span>{nama}</span>
+            {pengganti && (
+                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
+                    Pengganti
+                </span>
+            )}
+        </span>
+    )
+}
+
 function presensiBadge(status: number): { label: string; cls: string } {
     return status === 1
         ? { label: 'Hadir',       cls: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300' }
@@ -166,11 +188,18 @@ export default function MonitoringPage() {
               </span>
           ) },
         { header: 'Kelas', id: 'kelas', size: 200,
-          cell: ({ row }) => row.original.jadwal?.nama_kelas ?? '-' },
+          cell: ({ row }) => (
+              <KelasCell nama={row.original.jadwal?.nama_kelas ?? '-'} pengganti={!!row.original.kunci_sesi} />
+          ) },
+        // Pertemuan pengganti bisa di hari & jam lain dari jadwal rutin.
         { header: 'Hari', id: 'hari', size: 100,
-          cell: ({ row }) => row.original.jadwal?.hari ?? '-' },
+          cell: ({ row }) => row.original.kunci_sesi
+              ? hariDariTanggal(row.original.tanggal)
+              : row.original.jadwal?.hari ?? '-' },
         { header: 'Jam', id: 'jam', size: 120,
           cell: ({ row }) => {
+              const sp = row.original.sesi_pengganti
+              if (sp?.jam_mulai && sp.jam_selesai) return `${sp.jam_mulai}–${sp.jam_selesai}`
               const j = row.original.jadwal
               return j ? `${j.jam_mulai}–${j.jam_selesai}` : '-'
           } },
@@ -193,9 +222,13 @@ export default function MonitoringPage() {
               </span>
           ) },
         { header: 'Kelas', id: 'kelas', size: 200,
-          cell: ({ row }) => row.original.jadwal?.nama_kelas ?? '-' },
+          cell: ({ row }) => (
+              <KelasCell nama={row.original.jadwal?.nama_kelas ?? '-'} pengganti={!!row.original.kunci_sesi} />
+          ) },
         { header: 'Hari', id: 'hari', size: 100,
-          cell: ({ row }) => row.original.jadwal?.hari ?? '-' },
+          cell: ({ row }) => row.original.kunci_sesi
+              ? hariDariTanggal(row.original.tanggal)
+              : row.original.jadwal?.hari ?? '-' },
         { header: 'Checkin', id: 'checkin', size: 110,
           cell: ({ row }) => {
               const t = fmtTime(row.original.waktu_checkin)

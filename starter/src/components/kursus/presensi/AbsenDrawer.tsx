@@ -9,7 +9,7 @@ import {
     HiOutlineClock,
     HiOutlineSearch,
 } from 'react-icons/hi'
-import PresensiService from '@/services/kursus/presensi.service'
+import PresensiService, { PERTEMUAN_REGULER } from '@/services/kursus/presensi.service'
 import SiswaSesiPenggantiService from '@/services/kursus/siswa-sesi-pengganti.service'
 import useIzin from '@/utils/hooks/useIzin'
 import { parseApiError } from '@/utils/parseApiError'
@@ -218,6 +218,9 @@ const AbsenDrawer = ({
             await PresensiService.batch({
                 id_jadwal: jadwal.id_jadwal_kelas,
                 ...(tanggal ? { tanggal } : {}),
+                // Kartu kalender web = pertemuan reguler; sesi pengganti di tanggal yang
+                // sama punya presensi sendiri (diisi coach / admin lewat aplikasi).
+                pertemuan: PERTEMUAN_REGULER,
                 items: filledRows.map((r) => ({
                     id_siswa: r.id_siswa,
                     status: r.status as StatusValue,

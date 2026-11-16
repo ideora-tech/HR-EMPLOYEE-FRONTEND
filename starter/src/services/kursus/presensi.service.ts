@@ -13,6 +13,9 @@ import type {
     ApiPaginatedResponse,
 } from '@/@types/kursus.types'
 
+/** Pertemuan reguler — lawannya id sesi pengganti (satu kelas bisa punya dua pertemuan di satu tanggal). */
+export const PERTEMUAN_REGULER = 'reguler'
+
 const PresensiService = {
     async getAll(query?: IPresensiQuery): Promise<ApiPaginatedResponse<IPresensi>> {
         const params = new URLSearchParams()
@@ -42,8 +45,15 @@ const PresensiService = {
         })
     },
 
-    async getByJadwal(id_jadwal: string, tanggal?: string): Promise<ApiResponse<IPresensiJadwalEntry[]>> {
-        const qs = tanggal ? `?tanggal=${tanggal}` : ''
+    /** Siswa + presensi satu pertemuan: reguler (default) atau sesi pengganti `pertemuan`. */
+    async getByJadwal(
+        id_jadwal: string,
+        tanggal?: string,
+        pertemuan: string = PERTEMUAN_REGULER,
+    ): Promise<ApiResponse<IPresensiJadwalEntry[]>> {
+        const params = new URLSearchParams({ pertemuan })
+        if (tanggal) params.set('tanggal', tanggal)
+        const qs = `?${params.toString()}`
         return ApiService.fetchDataWithAxios<ApiResponse<IPresensiJadwalEntry[]>>({
             url: `${API_ENDPOINTS.KURSUS.PRESENSI.BY_JADWAL(id_jadwal)}${qs}`,
             method: 'GET',

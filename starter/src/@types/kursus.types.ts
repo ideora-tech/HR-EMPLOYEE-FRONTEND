@@ -584,6 +584,11 @@ export interface IPresensiJadwalEntry {
 export interface IPresensi {
     id_presensi: string
     id_jadwal_kelas: string
+    id_sesi_pengganti?: string | null
+    /** '' = pertemuan reguler, selain itu id sesi pengganti pertemuan tempat presensi ini dicatat. */
+    kunci_sesi?: string
+    /** Terisi bila presensi ini dari pertemuan pengganti (reschedule). */
+    sesi_pengganti?: { id_sesi_pengganti: string; jam_mulai: string | null; jam_selesai: string | null } | null
     id_siswa: string
     tanggal: string                // "YYYY-MM-DD" — tanggal sesi presensi
     nama_siswa: string
@@ -629,6 +634,8 @@ export interface ICreateBatchPresensiItem {
 export interface ICreateBatchPresensi {
     id_jadwal: string              // id_jadwal_kelas
     tanggal?: string               // YYYY-MM-DD, opsional — default hari ini (WIB)
+    /** 'reguler' atau id sesi pengganti. Kosong = perilaku lama backend (sesi pengganti menelan tanggal itu). */
+    pertemuan?: string
     items: ICreateBatchPresensiItem[]
 }
 
@@ -1015,6 +1022,8 @@ export interface IAbsensiCoachJadwalSub {
 export interface IAbsensiCoachPublic {
     id_absensi: string
     id_jadwal_kelas: string
+    /** '' = pertemuan reguler, selain itu id sesi pengganti (reschedule). */
+    kunci_sesi?: string
     id_coach: string
     tanggal: string
     waktu_checkin: string | null

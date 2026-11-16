@@ -168,6 +168,8 @@ const PresensiKalender = ({ refreshToken, onClickJadwal }: PresensiKalenderProps
         const m = new Map<string, S>()
         presensiData.forEach((p) => {
             if (!p.tanggal) return
+            // Kartu = pertemuan reguler; presensi sesi pengganti di tanggal yang sama tidak ikut dihitung.
+            if (p.kunci_sesi) return
             const key = `${p.id_jadwal_kelas}::${p.tanggal}`
             const ex = m.get(key)
             if (ex) {
