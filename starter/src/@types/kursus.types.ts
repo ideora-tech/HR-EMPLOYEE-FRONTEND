@@ -1024,6 +1024,8 @@ export interface IAbsensiCoachPublic {
     id_jadwal_kelas: string
     /** '' = pertemuan reguler, selain itu id sesi pengganti (reschedule). */
     kunci_sesi?: string
+    /** Hanya di daftar admin: jam asli coach menyimpan presensi (WIB, 'YYYY-MM-DD HH:mm:ss'). */
+    waktu_isi?: string | null
     id_coach: string
     tanggal: string
     waktu_checkin: string | null

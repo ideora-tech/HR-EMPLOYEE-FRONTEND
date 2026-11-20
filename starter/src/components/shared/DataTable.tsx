@@ -44,6 +44,8 @@ type DataTableProps<T> = {
     onPaginationChange?: (page: number) => void
     onSelectChange?: (num: number) => void
     onSort?: (sort: OnSortParam) => void
+    /** Bila diisi, seluruh baris bisa diklik (mis. membuka detail). */
+    onRowClick?: (row: T) => void
     pageSizes?: number[]
     selectable?: boolean
     skeletonAvatarColumns?: number[]
@@ -121,6 +123,7 @@ function DataTable<T>(props: DataTableProps<T>) {
         onPaginationChange,
         onSelectChange,
         onSort,
+        onRowClick,
         pageSizes = [10, 25, 50, 100],
         selectable = false,
         skeletonAvatarProps,
@@ -346,7 +349,11 @@ function DataTable<T>(props: DataTableProps<T>) {
                                 .rows.slice(0, pageSize)
                                 .map((row) => {
                                     return (
-                                        <Tr key={row.id}>
+                                        <Tr
+                                            key={row.id}
+                                            className={onRowClick ? 'cursor-pointer' : undefined}
+                                            onClick={onRowClick ? () => onRowClick(row.original as T) : undefined}
+                                        >
                                             {row
                                                 .getVisibleCells()
                                                 .map((cell) => {

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Button, FormItem, Input, Select } from '@/components/ui'
+import TanggalPicker from '@/components/shared/TanggalPicker'
 import ApiService from '@/services/ApiService'
 import { API_ENDPOINTS } from '@/constants/api.constant'
 import { formatRupiahInput, parseRupiah } from '@/utils/formatNumber'
@@ -213,7 +214,12 @@ const KaryawanKursusForm = ({
                         <Input placeholder="08xx-xxxx-xxxx" value={form.telepon} onChange={set('telepon')} />
                     </FormItem>
                     <FormItem label="Tanggal Lahir">
-                        <Input type="date" value={form.tanggal_lahir} onChange={set('tanggal_lahir')} />
+                        <TanggalPicker
+                            value={form.tanggal_lahir}
+                            inputFormat="DD MMMM YYYY"
+                            placeholder="Pilih tanggal lahir"
+                            onChange={(v) => setForm((p) => ({ ...p, tanggal_lahir: v }))}
+                        />
                     </FormItem>
                     <FormItem label="Jenis Kelamin">
                         <Select<JenisKelaminOption>
@@ -244,7 +250,12 @@ const KaryawanKursusForm = ({
                         />
                     </FormItem>
                     <FormItem label="Tanggal Masuk">
-                        <Input type="date" value={form.tanggal_masuk} onChange={set('tanggal_masuk')} />
+                        <TanggalPicker
+                            value={form.tanggal_masuk}
+                            inputFormat="DD MMMM YYYY"
+                            placeholder="Pilih tanggal masuk"
+                            onChange={(v) => setForm((p) => ({ ...p, tanggal_masuk: v }))}
+                        />
                     </FormItem>
                     <FormItem label="Gaji Pokok">
                         <Input

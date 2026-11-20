@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Card, Select, Input, Button, Notification, toast } from '@/components/ui'
+import { Card, Select, Button, Notification, toast } from '@/components/ui'
+import TanggalPicker from '@/components/shared/TanggalPicker'
 import JadwalRequestTable from '@/components/kursus/jadwal-request/JadwalRequestTable'
 import ApproveRejectModal from '@/components/kursus/jadwal-request/ApproveRejectModal'
 import JadwalRequestService from '@/services/kursus/jadwal-request.service'
@@ -156,11 +157,11 @@ const JadwalRequestPage = () => {
                         <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
                             Pertemuan Dari
                         </label>
-                        <Input
-                            type="date"
+                        <TanggalPicker
                             value={dari}
-                            onChange={(e) => {
-                                setDari(e.target.value)
+                            placeholder="Semua tanggal"
+                            onChange={(v) => {
+                                setDari(v)
                                 setCurrentPage(1)
                             }}
                         />
@@ -169,11 +170,11 @@ const JadwalRequestPage = () => {
                         <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
                             Pertemuan Sampai
                         </label>
-                        <Input
-                            type="date"
+                        <TanggalPicker
                             value={sampai}
-                            onChange={(e) => {
-                                setSampai(e.target.value)
+                            placeholder="Semua tanggal"
+                            onChange={(v) => {
+                                setSampai(v)
                                 setCurrentPage(1)
                             }}
                         />

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Button, Dialog, FormItem, Input, Select, Notification, toast } from '@/components/ui'
+import TanggalPicker from '@/components/shared/TanggalPicker'
 import ApiService from '@/services/ApiService'
 import { API_ENDPOINTS } from '@/constants/api.constant'
 import SiswaSesiPenggantiService from '@/services/kursus/siswa-sesi-pengganti.service'
@@ -129,10 +130,10 @@ const JadwalkanPenggantiModal = ({
                 </FormItem>
 
                 <FormItem label="Tanggal Makeup" asterisk>
-                    <Input
-                        type="date"
+                    <TanggalPicker
                         value={tanggal}
-                        onChange={(e) => setTanggal(e.target.value)}
+                        placeholder="Pilih tanggal makeup"
+                        onChange={setTanggal}
                     />
                 </FormItem>
 

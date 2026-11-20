@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { Button, Dialog, FormItem, Input, Select } from '@/components/ui'
+import TanggalPicker from '@/components/shared/TanggalPicker'
 import { Notification, toast } from '@/components/ui'
 import { HiOutlineUpload, HiOutlineX, HiOutlinePhotograph } from 'react-icons/hi'
 import PembayaranService from '@/services/kursus/pembayaran.service'
@@ -169,10 +170,10 @@ const PembayaranForm = ({ open, tagihan, onClose, onSaved }: PembayaranFormProps
                     invalid={!!errors.tanggal_bayar}
                     errorMessage={errors.tanggal_bayar}
                 >
-                    <Input
-                        type="date"
+                    <TanggalPicker
                         value={form.tanggal_bayar}
-                        onChange={(e) => set('tanggal_bayar', e.target.value)}
+                        placeholder="Pilih tanggal bayar"
+                        onChange={(v) => set('tanggal_bayar', v)}
                     />
                 </FormItem>
 

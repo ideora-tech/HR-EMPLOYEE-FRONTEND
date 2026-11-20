@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button, Card, Dialog, FormItem, Input, Notification, Select, Spinner, toast } from '@/components/ui'
+import TanggalPicker from '@/components/shared/TanggalPicker'
 import { HiArrowLeft, HiOutlinePlus, HiOutlineTrash, HiOutlineUser, HiOutlineTag, HiOutlineCollection, HiOutlineCash, HiOutlineCheckCircle, HiOutlineClock, HiOutlineReceiptTax, HiOutlineDocumentText, HiOutlineX, HiCheck, HiOutlineViewGrid, HiOutlineUsers, HiOutlinePhotograph, HiOutlineUpload } from 'react-icons/hi'
 import TagihanService from '@/services/kursus/tagihan.service'
 import DiskonService from '@/services/kursus/diskon.service'
@@ -829,10 +830,10 @@ const PembayaranFormPage = ({ submitting = false, onSubmit }: PembayaranFormPage
                                     invalid={!!errors.tanggal_bayar}
                                     errorMessage={errors.tanggal_bayar}
                                 >
-                                    <Input
-                                        type="date"
+                                    <TanggalPicker
                                         value={form.tanggal_bayar}
-                                        onChange={(e) => set('tanggal_bayar', e.target.value)}
+                                        placeholder="Pilih tanggal bayar"
+                                        onChange={(v) => set('tanggal_bayar', v)}
                                     />
                                 </FormItem>
 

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Button, Dialog, FormItem, Input, Select, Switcher } from '@/components/ui'
+import TanggalPicker from '@/components/shared/TanggalPicker'
 import type { ISiswa, ICreateSiswa, IUpdateSiswa } from '@/@types/kursus.types'
 
 type JKOption = { value: '' | '1' | '2'; label: string }
@@ -122,7 +123,12 @@ const SiswaForm = ({ open, editData, submitting = false, onClose, onSubmit }: Si
 
                 <div className="grid grid-cols-2 gap-3">
                     <FormItem label="Tanggal Lahir">
-                        <Input type="date" value={form.tanggal_lahir} onChange={set('tanggal_lahir')} />
+                        <TanggalPicker
+                            value={form.tanggal_lahir}
+                            inputFormat="DD MMMM YYYY"
+                            placeholder="Pilih tanggal lahir"
+                            onChange={(v) => setForm((p) => ({ ...p, tanggal_lahir: v }))}
+                        />
                     </FormItem>
                     <FormItem label="Jenis Kelamin">
                         <Select<JKOption>
