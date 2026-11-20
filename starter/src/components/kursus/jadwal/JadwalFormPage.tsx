@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import JamPicker from '@/components/shared/JamPicker'
 import {
     Button,
     Card,
@@ -468,11 +469,11 @@ const JadwalFormPage = ({
                                 invalid={!!errors.jam_mulai}
                                 errorMessage={errors.jam_mulai}
                             >
-                                <Input
-                                    type="time"
+                                <JamPicker
                                     value={form.jam_mulai}
+                                    placeholder="08:00"
                                     invalid={!!errors.jam_mulai}
-                                    onChange={(e) => setForm((p) => ({ ...p, jam_mulai: e.target.value }))}
+                                    onChange={(v) => setForm((p) => ({ ...p, jam_mulai: v }))}
                                 />
                             </FormItem>
 
@@ -482,11 +483,11 @@ const JadwalFormPage = ({
                                 invalid={!!errors.jam_selesai}
                                 errorMessage={errors.jam_selesai}
                             >
-                                <Input
-                                    type="time"
+                                <JamPicker
                                     value={form.jam_selesai}
+                                    placeholder="09:00"
                                     invalid={!!errors.jam_selesai}
-                                    onChange={(e) => setForm((p) => ({ ...p, jam_selesai: e.target.value }))}
+                                    onChange={(v) => setForm((p) => ({ ...p, jam_selesai: v }))}
                                 />
                             </FormItem>
                         </div>

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Dialog, Button, FormItem, Input, DatePicker } from '@/components/ui'
 import { toast, Notification } from '@/components/ui'
+import JamPicker from '@/components/shared/JamPicker'
 import CancelKelasService from '@/services/kursus/cancel-kelas.service'
 import { parseApiError } from '@/utils/parseApiError'
 import type { ISesiPengganti } from '@/@types/kursus.types'
@@ -83,10 +84,10 @@ export default function SesiPenggantiConfirmModal({ open, sesi, onClose, onSucce
                 </FormItem>
                 <div className="grid grid-cols-2 gap-3">
                     <FormItem label="Jam mulai">
-                        <Input placeholder="08:00" value={jamMulai} onChange={e => setJamMulai(e.target.value)} />
+                        <JamPicker placeholder="08:00" value={jamMulai} onChange={setJamMulai} />
                     </FormItem>
                     <FormItem label="Jam selesai">
-                        <Input placeholder="09:00" value={jamSelesai} onChange={e => setJamSelesai(e.target.value)} />
+                        <JamPicker placeholder="09:00" value={jamSelesai} onChange={setJamSelesai} />
                     </FormItem>
                 </div>
                 <FormItem label="Keterangan">
