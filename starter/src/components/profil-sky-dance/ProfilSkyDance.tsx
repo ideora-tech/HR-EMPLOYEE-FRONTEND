@@ -1,5 +1,5 @@
 import './sky-dance.css'
-import { displayFont, bodyFont } from './fonts'
+import { displayFont, bodyFont, GOOGLE_FONTS_URL } from './fonts'
 import Navbar from './Navbar'
 import Hero from './Hero'
 import WaveDivider from './WaveDivider'
@@ -26,6 +26,9 @@ export default function ProfilSkyDance() {
             className={`${displayFont.variable} ${bodyFont.variable} sky-profile min-h-screen`}
             style={{ fontFamily: 'var(--sky-font-body)' }}
         >
+            {/* React 19 memindahkan stylesheet ber-precedence ini ke <head> (sekali saja). */}
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+            <link rel="stylesheet" href={GOOGLE_FONTS_URL} precedence="default" />
             <div
                 aria-hidden
                 suppressHydrationWarning

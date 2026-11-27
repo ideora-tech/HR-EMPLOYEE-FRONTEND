@@ -4,6 +4,17 @@
    diambil dari logo (ungu/pink/navy/gold), latar terang, tanpa motif
    abstrak langit malam. */
 
+/* Font (dimuat lewat <link> Google Fonts di ProfilSkyDance.tsx — lihat fonts.ts). */
+.sky-font-display-var {
+    --sky-font-display: 'Baloo 2', ui-rounded, system-ui, sans-serif;
+}
+.sky-font-body-var {
+    --sky-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.sky-font-display {
+    font-family: 'Baloo 2', ui-rounded, system-ui, sans-serif;
+}
+
 .sky-profile {
     --sky-bg: #ffffff;
     --sky-surface: #f8f5fc;
