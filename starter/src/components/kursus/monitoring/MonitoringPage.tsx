@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { ColumnDef } from '@tanstack/react-table'
 import { HiOutlineRefresh, HiOutlineDownload, HiOutlineSearch, HiOutlineX } from 'react-icons/hi'
 import { useRouter } from 'next/navigation'
@@ -13,7 +13,7 @@ import { formatTanggal } from '@/utils/formatTanggal'
 import MonitoringService from '@/services/kursus/monitoring.service'
 import useIzin from '@/utils/hooks/useIzin'
 import { ROUTES } from '@/constants/route.constant'
-import type { IPresensi, IAbsensiCoachPublic, ApiPaginatedResponse } from '@/@types/kursus.types'
+import type { IPresensi, IAbsensiCoachPublic, IRingkasanPresensi, IRingkasanAbsensiCoach } from '@/@types/kursus.types'
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -38,30 +38,6 @@ function fmtTime(val: string | null | undefined): string {
     const sep = val.includes('T') ? 'T' : val.includes(' ') ? ' ' : null
     const jam = sep ? val.split(sep).pop() ?? '' : val
     return jam.length >= 5 && jam[2] === ':' ? jam.slice(0, 5) : jam || '-'
-}
-
-/** Baris per permintaan saat memuat SEMUA data rentang tanggal. */
-const BATAS_HALAMAN = 200
-/** Pengaman loop bila meta.total backend tidak pernah tercapai. */
-const MAKS_HALAMAN = 50
-
-/**
- * Muat semua baris rentang tanggal (halaman demi halaman) supaya angka chip & filter
- * menghitung seluruh data, bukan hanya halaman yang sedang tampil. Baris kembar akibat
- * urutan backend bergeser antarhalaman dibuang lewat `kunci`.
- */
-async function ambilSemua<T>(
-    ambil: (page: number, limit: number) => Promise<ApiPaginatedResponse<T>>,
-    kunci: (row: T) => string,
-): Promise<T[]> {
-    const hasil = new Map<string, T>()
-    for (let page = 1; page <= MAKS_HALAMAN; page++) {
-        const res = await ambil(page, BATAS_HALAMAN)
-        const data = res.data ?? []
-        data.forEach((row) => hasil.set(kunci(row), row))
-        if (data.length === 0 || page * BATAS_HALAMAN >= (res.meta?.total ?? 0)) break
-    }
-    return [...hasil.values()]
 }
 
 // ─── status helpers ────────────────────────────────────────────────────────────
@@ -134,47 +110,49 @@ function StatChip({
 type FilterSiswa = 'semua' | 'hadir' | 'tidakHadir'
 type FilterCoach = 'semua' | 'checkin' | 'selesai' | 'belum'
 
-/** Status presensi disederhanakan: 1 = Hadir, selain itu (2 tidak hadir, 3 sakit, 4 izin) = Tidak Hadir. */
-const cocokSiswa = (p: IPresensi, f: FilterSiswa) =>
-    f === 'semua' || (f === 'hadir' ? p.status === 1 : p.status !== 1)
-
-const cocokCoach = (c: IAbsensiCoachPublic, f: FilterCoach) =>
-    f === 'semua' ||
-    (f === 'checkin' && !!c.waktu_checkin) ||
-    (f === 'selesai' && !!c.waktu_checkout) ||
-    (f === 'belum' && !c.waktu_checkin)
-
-const CHIP_TOTAL_AKTIF = 'border-primary bg-primary text-white'
-
-/** Huruf kecil, spasi tepi dibuang, spasi ganda jadi satu ("KA  ADEL"). */
-const rapikanNama = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
-
-/** Baris yang namanya memuat `kata` (tanpa peka huruf besar/kecil & spasi ganda); kata kosong → semua. */
-function saringNama<T>(daftar: T[], kata: string, nama: (row: T) => string | null | undefined): T[] {
-    const kunci = rapikanNama(kata)
-    if (!kunci) return daftar
-    return daftar.filter((row) => rapikanNama(nama(row) ?? '').includes(kunci))
+/** Chip siswa → parameter `kehadiran` backend (status 1 = Hadir; tidak hadir / sakit / izin = Tidak Hadir). */
+const KEHADIRAN: Record<FilterSiswa, 'hadir' | 'tidak_hadir' | undefined> = {
+    semua: undefined,
+    hadir: 'hadir',
+    tidakHadir: 'tidak_hadir',
 }
 
-/** Kotak cari nama di baris chip (siswa / coach). */
-function KotakCari({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+const CHIP_TOTAL_AKTIF = 'border-primary bg-primary text-white'
+const RINGKASAN_SISWA_KOSONG: IRingkasanPresensi = { total: 0, hadir: 0, tidak_hadir: 0 }
+const RINGKASAN_COACH_KOSONG: IRingkasanAbsensiCoach = { total: 0, checkin: 0, selesai: 0, belum: 0 }
+
+/** Kotak cari nama (siswa / coach): dicari di server setelah Enter atau ikon cari diklik. */
+function KotakCari({ placeholder, onCari }: { placeholder: string; onCari: (kata: string) => void }) {
+    const [teks, setTeks] = useState('')
     return (
-        <div className="w-full sm:w-60">
+        <div className="w-full sm:w-72">
             <Input
                 size="sm"
                 placeholder={placeholder}
-                prefix={<HiOutlineSearch className="text-gray-400" />}
+                prefix={
+                    <HiOutlineSearch
+                        aria-label="Cari"
+                        className="text-gray-400 cursor-pointer hover:text-gray-600"
+                        onClick={() => onCari(teks.trim())}
+                    />
+                }
                 suffix={
-                    value ? (
+                    teks ? (
                         <HiOutlineX
                             aria-label="Hapus pencarian"
                             className="text-gray-400 cursor-pointer hover:text-gray-600"
-                            onClick={() => onChange('')}
+                            onClick={() => {
+                                setTeks('')
+                                onCari('')
+                            }}
                         />
                     ) : null
                 }
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
+                value={teks}
+                onChange={(e) => setTeks(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter') onCari(teks.trim())
+                }}
             />
         </div>
     )
@@ -232,51 +210,76 @@ export default function MonitoringPage() {
     const sampai = dateToStr(range[1])
     const subtitle = dari === sampai ? formatTanggal(dari) : `${formatTanggal(dari)} – ${formatTanggal(sampai)}`
 
-    // Siswa state — semua baris rentang tanggal; filter & halaman dihitung di sini.
-    const [siswaList, setSiswaList]     = useState<IPresensi[]>([])
-    const [loadingSiswa, setLoadingSiswa] = useState(false)
-    const [siswaPage, setSiswaPage]     = useState(1)
-    const [siswaPageSize]               = useState(20)
-    const [filterSiswa, setFilterSiswa] = useState<FilterSiswa>('semua')
-    const [cariSiswa, setCariSiswa]     = useState('')
+    // Siswa — satu halaman dari server; pencarian nama, filter chip & halaman dikerjakan backend.
+    const [siswaList, setSiswaList]         = useState<IPresensi[]>([])
+    const [siswaTotal, setSiswaTotal]       = useState(0)
+    const [siswaRingkasan, setSiswaRingkasan] = useState<IRingkasanPresensi>(RINGKASAN_SISWA_KOSONG)
+    const [loadingSiswa, setLoadingSiswa]   = useState(false)
+    const [siswaPage, setSiswaPage]         = useState(1)
+    const [siswaPageSize, setSiswaPageSize] = useState(10)
+    const [filterSiswa, setFilterSiswa]     = useState<FilterSiswa>('semua')
+    const [cariSiswa, setCariSiswa]         = useState('')
+    const tokenSiswa = useRef(0)
 
-    // Coach state
-    const [coachList, setCoachList]     = useState<IAbsensiCoachPublic[]>([])
-    const [loadingCoach, setLoadingCoach] = useState(false)
-    const [coachPage, setCoachPage]     = useState(1)
-    const [coachPageSize]               = useState(20)
-    const [filterCoach, setFilterCoach] = useState<FilterCoach>('semua')
-    const [cariCoach, setCariCoach]     = useState('')
+    // Coach — sama: satu halaman dari server.
+    const [coachList, setCoachList]         = useState<IAbsensiCoachPublic[]>([])
+    const [coachTotal, setCoachTotal]       = useState(0)
+    const [coachRingkasan, setCoachRingkasan] = useState<IRingkasanAbsensiCoach>(RINGKASAN_COACH_KOSONG)
+    const [loadingCoach, setLoadingCoach]   = useState(false)
+    const [coachPage, setCoachPage]         = useState(1)
+    const [coachPageSize, setCoachPageSize] = useState(10)
+    const [filterCoach, setFilterCoach]     = useState<FilterCoach>('semua')
+    const [cariCoach, setCariCoach]         = useState('')
+    const tokenCoach = useRef(0)
     const [downloadingRekap, setDownloadingRekap] = useState(false)
     const [downloadingRekapSiswa, setDownloadingRekapSiswa] = useState(false)
 
+    // Token: respons halaman lama yang datang terlambat (klik halaman cepat) diabaikan.
     const fetchPresensi = useCallback(async () => {
+        const token = ++tokenSiswa.current
         setLoadingSiswa(true)
         try {
-            setSiswaList(await ambilSemua(
-                (page, limit) => MonitoringService.getPresensiSiswa({ dari, sampai, page, limit }),
-                (p) => p.id_presensi,
-            ))
+            const res = await MonitoringService.getPresensiSiswa({
+                dari,
+                sampai,
+                page: siswaPage,
+                limit: siswaPageSize,
+                search: cariSiswa || undefined,
+                kehadiran: KEHADIRAN[filterSiswa],
+            })
+            if (token !== tokenSiswa.current) return
+            setSiswaList(res.data ?? [])
+            setSiswaTotal(res.meta?.total ?? 0)
+            setSiswaRingkasan(res.meta?.ringkasan ?? RINGKASAN_SISWA_KOSONG)
         } catch (err) {
-            toast.push(<Notification type="danger" title={parseApiError(err)} />)
+            if (token === tokenSiswa.current) toast.push(<Notification type="danger" title={parseApiError(err)} />)
         } finally {
-            setLoadingSiswa(false)
+            if (token === tokenSiswa.current) setLoadingSiswa(false)
         }
-    }, [dari, sampai])
+    }, [dari, sampai, siswaPage, siswaPageSize, cariSiswa, filterSiswa])
 
     const fetchCoach = useCallback(async () => {
+        const token = ++tokenCoach.current
         setLoadingCoach(true)
         try {
-            setCoachList(await ambilSemua(
-                (page, limit) => MonitoringService.getAbsensiCoach({ dari, sampai, page, limit }),
-                (c) => c.id_absensi,
-            ))
+            const res = await MonitoringService.getAbsensiCoach({
+                dari,
+                sampai,
+                page: coachPage,
+                limit: coachPageSize,
+                search: cariCoach || undefined,
+                status: filterCoach === 'semua' ? undefined : filterCoach,
+            })
+            if (token !== tokenCoach.current) return
+            setCoachList(res.data ?? [])
+            setCoachTotal(res.meta?.total ?? 0)
+            setCoachRingkasan(res.meta?.ringkasan ?? RINGKASAN_COACH_KOSONG)
         } catch (err) {
-            toast.push(<Notification type="danger" title={parseApiError(err)} />)
+            if (token === tokenCoach.current) toast.push(<Notification type="danger" title={parseApiError(err)} />)
         } finally {
-            setLoadingCoach(false)
+            if (token === tokenCoach.current) setLoadingCoach(false)
         }
-    }, [dari, sampai])
+    }, [dari, sampai, coachPage, coachPageSize, cariCoach, filterCoach])
 
     // Ketuk chip yang sedang aktif lagi → kembali ke semua (sama seperti aplikasi HP).
     const pilihFilterSiswa = (f: FilterSiswa) => {
@@ -288,27 +291,15 @@ export default function MonitoringPage() {
         setCoachPage(1)
     }
 
-    // Pencarian nama menyaring lebih dulu, jadi angka chip ikut menyempit ke nama yang dicari.
-    const siswaCocokNama = useMemo(
-        () => saringNama(siswaList, cariSiswa, (p) => p.nama_siswa || p.siswa?.nama_siswa),
-        [siswaList, cariSiswa],
-    )
-    const siswaTampil = useMemo(() => siswaCocokNama.filter((p) => cocokSiswa(p, filterSiswa)), [siswaCocokNama, filterSiswa])
-    const ubahCariSiswa = (nilai: string) => {
-        setCariSiswa(nilai)
+    // Enter di kotak cari → cari di server mulai halaman 1.
+    const cariNamaSiswa = (kata: string) => {
+        setCariSiswa(kata)
         setSiswaPage(1)
     }
-    const coachCocokNama = useMemo(
-        () => saringNama(coachList, cariCoach, (c) => c.coach?.nama_karyawan),
-        [coachList, cariCoach],
-    )
-    const coachTampil = useMemo(() => coachCocokNama.filter((c) => cocokCoach(c, filterCoach)), [coachCocokNama, filterCoach])
-    const ubahCariCoach = (nilai: string) => {
-        setCariCoach(nilai)
+    const cariNamaCoach = (kata: string) => {
+        setCariCoach(kata)
         setCoachPage(1)
     }
-    const siswaHalaman = siswaTampil.slice((siswaPage - 1) * siswaPageSize, siswaPage * siswaPageSize)
-    const coachHalaman = coachTampil.slice((coachPage - 1) * coachPageSize, coachPage * coachPageSize)
 
     const handleDownloadRekapCoach = useCallback(async () => {
         setDownloadingRekap(true)
@@ -334,8 +325,9 @@ export default function MonitoringPage() {
         }
     }, [dari, sampai])
 
-    useEffect(() => { setSiswaPage(1); fetchPresensi() }, [dari, sampai]) // eslint-disable-line react-hooks/exhaustive-deps
-    useEffect(() => { setCoachPage(1); fetchCoach() },   [dari, sampai]) // eslint-disable-line react-hooks/exhaustive-deps
+    // Muat ulang tiap tanggal / halaman / jumlah per halaman / pencarian / chip berubah.
+    useEffect(() => { fetchPresensi() }, [fetchPresensi])
+    useEffect(() => { fetchCoach() }, [fetchCoach])
 
     // ─── columns ─────────────────────────────────────────────────────────────
 
@@ -415,15 +407,9 @@ export default function MonitoringPage() {
 
     // ─── stats ────────────────────────────────────────────────────────────────
 
-    const siswaStats = {
-        hadir:      siswaCocokNama.filter(e => e.status === 1).length,
-        tidakHadir: siswaCocokNama.filter(e => e.status === 2 || e.status === 3 || e.status === 4).length,
-    }
-    const coachStats = {
-        checkin: coachCocokNama.filter(e => !!e.waktu_checkin).length,
-        selesai: coachCocokNama.filter(e => !!e.waktu_checkout).length,
-        belum:   coachCocokNama.filter(e => !e.waktu_checkin).length,
-    }
+    // Angka chip dari backend (meta.ringkasan): seluruh rentang tanggal + pencarian, bukan satu halaman.
+    const siswaStats = { hadir: siswaRingkasan.hadir, tidakHadir: siswaRingkasan.tidak_hadir }
+    const coachStats = { checkin: coachRingkasan.checkin, selesai: coachRingkasan.selesai, belum: coachRingkasan.belum }
 
     // ─── render ───────────────────────────────────────────────────────────────
 
@@ -446,6 +432,8 @@ export default function MonitoringPage() {
                                 const [start, end] = value
                                 if (start && end) {
                                     setRange(start <= end ? [start, end] : [end, start])
+                                    setSiswaPage(1)
+                                    setCoachPage(1)
                                 }
                             }}
                             inputtable
@@ -490,8 +478,8 @@ export default function MonitoringPage() {
                     {activeTab === 'siswa' && (
                         <>
                             <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
-                                <KotakCari value={cariSiswa} onChange={ubahCariSiswa} placeholder="Cari nama siswa..." />
-                                <StatChip label="Total"       count={siswaCocokNama.length} active={filterSiswa === 'semua'}      onClick={() => pilihFilterSiswa('semua')}      activeColor={CHIP_TOTAL_AKTIF}                          color="border-gray-200 text-gray-600 bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:bg-gray-700" />
+                                <KotakCari onCari={cariNamaSiswa} placeholder="Cari nama siswa... (tekan Enter)" />
+                                <StatChip label="Total"       count={siswaRingkasan.total} active={filterSiswa === 'semua'}      onClick={() => pilihFilterSiswa('semua')}      activeColor={CHIP_TOTAL_AKTIF}                          color="border-gray-200 text-gray-600 bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:bg-gray-700" />
                                 <StatChip label="Hadir"       count={siswaStats.hadir}      active={filterSiswa === 'hadir'}      onClick={() => pilihFilterSiswa('hadir')}      activeColor="border-emerald-500 bg-emerald-500 text-white" color="border-emerald-200 text-emerald-600 bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-400 dark:bg-emerald-500/10" />
                                 <StatChip label="Tidak Hadir" count={siswaStats.tidakHadir} active={filterSiswa === 'tidakHadir'} onClick={() => pilihFilterSiswa('tidakHadir')} activeColor="border-red-500 bg-red-500 text-white"         color="border-red-200 text-red-500 bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:bg-red-500/10" />
                                 <Button
@@ -507,13 +495,13 @@ export default function MonitoringPage() {
                             </div>
                             <DataTable
                                 columns={siswaColumns}
-                                data={siswaHalaman}
+                                data={siswaList}
                                 loading={loadingSiswa}
-                                noData={!loadingSiswa && siswaTampil.length === 0}
-                                pagingData={{ pageSize: siswaPageSize, pageIndex: siswaPage, total: siswaTampil.length }}
+                                noData={!loadingSiswa && siswaList.length === 0}
+                                pagingData={{ pageSize: siswaPageSize, pageIndex: siswaPage, total: siswaTotal }}
                                 onPaginationChange={p => setSiswaPage(p)}
                                 onRowClick={setDetailSiswa}
-                                onSelectChange={() => {}}
+                                onSelectChange={(size) => { setSiswaPageSize(size); setSiswaPage(1) }}
                             />
                         </>
                     )}
@@ -522,8 +510,8 @@ export default function MonitoringPage() {
                     {activeTab === 'coach' && (
                         <>
                             <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
-                                <KotakCari value={cariCoach} onChange={ubahCariCoach} placeholder="Cari nama coach..." />
-                                <StatChip label="Total"   count={coachCocokNama.length} active={filterCoach === 'semua'}   onClick={() => pilihFilterCoach('semua')}   activeColor={CHIP_TOTAL_AKTIF}                          color="border-gray-200 text-gray-600 bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:bg-gray-700" />
+                                <KotakCari onCari={cariNamaCoach} placeholder="Cari nama coach... (tekan Enter)" />
+                                <StatChip label="Total"   count={coachRingkasan.total} active={filterCoach === 'semua'}   onClick={() => pilihFilterCoach('semua')}   activeColor={CHIP_TOTAL_AKTIF}                          color="border-gray-200 text-gray-600 bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:bg-gray-700" />
                                 <StatChip label="Checkin" count={coachStats.checkin} active={filterCoach === 'checkin'} onClick={() => pilihFilterCoach('checkin')} activeColor="border-emerald-500 bg-emerald-500 text-white" color="border-emerald-200 text-emerald-600 bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-400 dark:bg-emerald-500/10" />
                                 <StatChip label="Selesai" count={coachStats.selesai} active={filterCoach === 'selesai'} onClick={() => pilihFilterCoach('selesai')} activeColor="border-violet-500 bg-violet-500 text-white"   color="border-violet-200 text-violet-600 bg-violet-50 dark:border-violet-500/30 dark:text-violet-400 dark:bg-violet-500/10" />
                                 <StatChip label="Belum"   count={coachStats.belum}   active={filterCoach === 'belum'}   onClick={() => pilihFilterCoach('belum')}   activeColor="border-red-500 bg-red-500 text-white"         color="border-red-200 text-red-500 bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:bg-red-500/10" />
@@ -540,13 +528,13 @@ export default function MonitoringPage() {
                             </div>
                             <DataTable
                                 columns={coachColumns}
-                                data={coachHalaman}
+                                data={coachList}
                                 loading={loadingCoach}
-                                noData={!loadingCoach && coachTampil.length === 0}
-                                pagingData={{ pageSize: coachPageSize, pageIndex: coachPage, total: coachTampil.length }}
+                                noData={!loadingCoach && coachList.length === 0}
+                                pagingData={{ pageSize: coachPageSize, pageIndex: coachPage, total: coachTotal }}
                                 onPaginationChange={p => setCoachPage(p)}
                                 onRowClick={setDetailCoach}
-                                onSelectChange={() => {}}
+                                onSelectChange={(size) => { setCoachPageSize(size); setCoachPage(1) }}
                             />
                         </>
                     )}

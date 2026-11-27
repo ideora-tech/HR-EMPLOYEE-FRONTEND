@@ -727,8 +727,17 @@ export interface IPresensiQuery {
     sampai?: string                // "YYYY-MM-DD" — batas atas tanggal, inklusif
     id_jadwal_kelas?: string
     id_siswa?: string
+    /** Filter chip Monitoring: hadir (status 1) / tidak_hadir (tidak hadir, sakit, izin) */
+    kehadiran?: 'hadir' | 'tidak_hadir'
     page?: number
     limit?: number
+}
+
+/** Angka chip Monitoring siswa dari backend (`meta.ringkasan`), tanpa filter kehadiran. */
+export interface IRingkasanPresensi {
+    total: number
+    hadir: number
+    tidak_hadir: number
 }
 
 // ─── Catat Kelas Siswa ───────────────────────────────────────────────────────
@@ -1052,6 +1061,21 @@ export interface IAbsensiCoachQuery {
     dari?: string                  // "YYYY-MM-DD" — batas bawah tanggal, inklusif
     sampai?: string                // "YYYY-MM-DD" — batas atas tanggal, inklusif
     bulan?: string                 // "YYYY-MM"
+    search?: string                // nama coach
+    status?: 'checkin' | 'selesai' | 'belum'
+}
+
+/** Angka chip Monitoring coach dari backend (`meta.ringkasan`), tanpa filter status. */
+export interface IRingkasanAbsensiCoach {
+    total: number
+    checkin: number
+    selesai: number
+    belum: number
+}
+
+/** Respons daftar Monitoring: halaman data + angka chip di `meta.ringkasan`. */
+export interface ApiMonitoringResponse<T, R> extends ApiPaginatedResponse<T> {
+    meta: IPaginationMeta & { ringkasan?: R }
 }
 
 // ── Reminder Perpanjangan Kursus ──────────────────────────────────────────────

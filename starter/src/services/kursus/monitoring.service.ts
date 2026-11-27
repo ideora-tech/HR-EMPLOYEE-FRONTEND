@@ -5,14 +5,18 @@ import type {
     IAbsensiCoachPublic,
     IAbsensiCoachQuery,
     IPresensiQuery,
-    ApiPaginatedResponse,
+    IRingkasanPresensi,
+    IRingkasanAbsensiCoach,
+    ApiMonitoringResponse,
 } from '@/@types/kursus.types'
 
 const MonitoringService = {
     async getPresensiSiswa(
-        query: Pick<IPresensiQuery, 'tanggal' | 'bulan' | 'dari' | 'sampai' | 'page' | 'limit'>,
-    ): Promise<ApiPaginatedResponse<IPresensi>> {
+        query: Pick<IPresensiQuery, 'tanggal' | 'bulan' | 'dari' | 'sampai' | 'page' | 'limit' | 'search' | 'kehadiran'>,
+    ): Promise<ApiMonitoringResponse<IPresensi, IRingkasanPresensi>> {
         const params = new URLSearchParams()
+        if (query.search) params.append('search', query.search)
+        if (query.kehadiran) params.append('kehadiran', query.kehadiran)
         if (query.tanggal) params.append('tanggal', query.tanggal)
         if (query.bulan) params.append('bulan', query.bulan)
         if (query.dari) params.append('dari', query.dari)
@@ -25,16 +29,18 @@ const MonitoringService = {
             ? `${API_ENDPOINTS.KURSUS.PRESENSI.BASE}?${qs}`
             : API_ENDPOINTS.KURSUS.PRESENSI.BASE
 
-        return ApiService.fetchDataWithAxios<ApiPaginatedResponse<IPresensi>>({
+        return ApiService.fetchDataWithAxios<ApiMonitoringResponse<IPresensi, IRingkasanPresensi>>({
             url,
             method: 'GET',
         })
     },
 
     async getAbsensiCoach(
-        query: Pick<IAbsensiCoachQuery, 'tanggal' | 'bulan' | 'dari' | 'sampai' | 'page' | 'limit'>,
-    ): Promise<ApiPaginatedResponse<IAbsensiCoachPublic>> {
+        query: Pick<IAbsensiCoachQuery, 'tanggal' | 'bulan' | 'dari' | 'sampai' | 'page' | 'limit' | 'search' | 'status'>,
+    ): Promise<ApiMonitoringResponse<IAbsensiCoachPublic, IRingkasanAbsensiCoach>> {
         const params = new URLSearchParams()
+        if (query.search) params.append('search', query.search)
+        if (query.status) params.append('status', query.status)
         if (query.tanggal) params.append('tanggal', query.tanggal)
         if (query.bulan) params.append('bulan', query.bulan)
         if (query.dari) params.append('dari', query.dari)
@@ -47,7 +53,7 @@ const MonitoringService = {
             ? `${API_ENDPOINTS.KURSUS.ABSENSI_COACH_ADMIN.BASE}?${qs}`
             : API_ENDPOINTS.KURSUS.ABSENSI_COACH_ADMIN.BASE
 
-        return ApiService.fetchDataWithAxios<ApiPaginatedResponse<IAbsensiCoachPublic>>({
+        return ApiService.fetchDataWithAxios<ApiMonitoringResponse<IAbsensiCoachPublic, IRingkasanAbsensiCoach>>({
             url,
             method: 'GET',
         })
