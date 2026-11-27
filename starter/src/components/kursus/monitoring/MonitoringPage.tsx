@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { ColumnDef } from '@tanstack/react-table'
-import { HiOutlineRefresh, HiOutlineDownload } from 'react-icons/hi'
+import { HiOutlineRefresh, HiOutlineDownload, HiOutlineSearch, HiOutlineX } from 'react-icons/hi'
 import { useRouter } from 'next/navigation'
-import { Card, Button, DatePicker, Dialog } from '@/components/ui'
+import { Card, Button, DatePicker, Dialog, Input } from '@/components/ui'
 import { toast } from '@/components/ui/toast'
 import Notification from '@/components/ui/Notification'
 import DataTable from '@/components/shared/DataTable'
@@ -211,6 +211,7 @@ export default function MonitoringPage() {
     const [coachPage, setCoachPage]     = useState(1)
     const [coachPageSize]               = useState(20)
     const [filterCoach, setFilterCoach] = useState<FilterCoach>('semua')
+    const [cariCoach, setCariCoach]     = useState('')
     const [downloadingRekap, setDownloadingRekap] = useState(false)
     const [downloadingRekapSiswa, setDownloadingRekapSiswa] = useState(false)
 
@@ -253,7 +254,17 @@ export default function MonitoringPage() {
     }
 
     const siswaTampil = useMemo(() => siswaList.filter((p) => cocokSiswa(p, filterSiswa)), [siswaList, filterSiswa])
-    const coachTampil = useMemo(() => coachList.filter((c) => cocokCoach(c, filterCoach)), [coachList, filterCoach])
+    // Pencarian nama coach menyaring lebih dulu, jadi angka chip ikut menyempit ke coach yang dicari.
+    const coachCocokNama = useMemo(() => {
+        const kunci = cariCoach.trim().toLowerCase()
+        if (!kunci) return coachList
+        return coachList.filter((c) => (c.coach?.nama_karyawan ?? '').toLowerCase().includes(kunci))
+    }, [coachList, cariCoach])
+    const coachTampil = useMemo(() => coachCocokNama.filter((c) => cocokCoach(c, filterCoach)), [coachCocokNama, filterCoach])
+    const ubahCariCoach = (nilai: string) => {
+        setCariCoach(nilai)
+        setCoachPage(1)
+    }
     const siswaHalaman = siswaTampil.slice((siswaPage - 1) * siswaPageSize, siswaPage * siswaPageSize)
     const coachHalaman = coachTampil.slice((coachPage - 1) * coachPageSize, coachPage * coachPageSize)
 
@@ -367,9 +378,9 @@ export default function MonitoringPage() {
         tidakHadir: siswaList.filter(e => e.status === 2 || e.status === 3 || e.status === 4).length,
     }
     const coachStats = {
-        checkin: coachList.filter(e => !!e.waktu_checkin).length,
-        selesai: coachList.filter(e => !!e.waktu_checkout).length,
-        belum:   coachList.filter(e => !e.waktu_checkin).length,
+        checkin: coachCocokNama.filter(e => !!e.waktu_checkin).length,
+        selesai: coachCocokNama.filter(e => !!e.waktu_checkout).length,
+        belum:   coachCocokNama.filter(e => !e.waktu_checkin).length,
     }
 
     // ─── render ───────────────────────────────────────────────────────────────
@@ -468,7 +479,25 @@ export default function MonitoringPage() {
                     {activeTab === 'coach' && (
                         <>
                             <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
-                                <StatChip label="Total"   count={coachList.length}   active={filterCoach === 'semua'}   onClick={() => pilihFilterCoach('semua')}   activeColor={CHIP_TOTAL_AKTIF}                          color="border-gray-200 text-gray-600 bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:bg-gray-700" />
+                                <div className="w-full sm:w-60">
+                                    <Input
+                                        size="sm"
+                                        placeholder="Cari nama coach..."
+                                        prefix={<HiOutlineSearch className="text-gray-400" />}
+                                        suffix={
+                                            cariCoach ? (
+                                                <HiOutlineX
+                                                    aria-label="Hapus pencarian"
+                                                    className="text-gray-400 cursor-pointer hover:text-gray-600"
+                                                    onClick={() => ubahCariCoach('')}
+                                                />
+                                            ) : null
+                                        }
+                                        value={cariCoach}
+                                        onChange={(e) => ubahCariCoach(e.target.value)}
+                                    />
+                                </div>
+                                <StatChip label="Total"   count={coachCocokNama.length} active={filterCoach === 'semua'}   onClick={() => pilihFilterCoach('semua')}   activeColor={CHIP_TOTAL_AKTIF}                          color="border-gray-200 text-gray-600 bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:bg-gray-700" />
                                 <StatChip label="Checkin" count={coachStats.checkin} active={filterCoach === 'checkin'} onClick={() => pilihFilterCoach('checkin')} activeColor="border-emerald-500 bg-emerald-500 text-white" color="border-emerald-200 text-emerald-600 bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-400 dark:bg-emerald-500/10" />
                                 <StatChip label="Selesai" count={coachStats.selesai} active={filterCoach === 'selesai'} onClick={() => pilihFilterCoach('selesai')} activeColor="border-violet-500 bg-violet-500 text-white"   color="border-violet-200 text-violet-600 bg-violet-50 dark:border-violet-500/30 dark:text-violet-400 dark:bg-violet-500/10" />
                                 <StatChip label="Belum"   count={coachStats.belum}   active={filterCoach === 'belum'}   onClick={() => pilihFilterCoach('belum')}   activeColor="border-red-500 bg-red-500 text-white"         color="border-red-200 text-red-500 bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:bg-red-500/10" />
