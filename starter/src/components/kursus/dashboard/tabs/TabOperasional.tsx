@@ -66,7 +66,7 @@ const TabOperasional = () => {
                         <h6 className="font-semibold text-gray-700 dark:text-gray-200">Kehadiran Minggu Ini</h6>
                         {s && <span className="text-xs text-gray-400">{s.total_sesi} sesi total</span>}
                     </div>
-                    <div className="grid grid-cols-4 gap-2 mb-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
                         {[
                             { label: 'Hadir', pct: s?.pct_hadir ?? 0, cls: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 border-emerald-200 dark:border-emerald-500/20' },
                             { label: 'Tdk Hadir', pct: s?.pct_tidak_hadir ?? 0, cls: 'bg-red-50 dark:bg-red-500/10 text-red-600 border-red-200 dark:border-red-500/20' },

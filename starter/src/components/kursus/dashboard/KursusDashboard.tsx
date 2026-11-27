@@ -20,13 +20,14 @@ const KursusDashboard = () => {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="border-b border-gray-200 dark:border-gray-700">
-                <nav className="flex gap-0 -mb-px">
+            {/* Tab bisa digeser sendiri di HP — sebelumnya deretan tab melebarkan seluruh halaman */}
+            <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <nav className="flex gap-0 min-w-max border-b border-gray-200 dark:border-gray-700">
                     {TABS.map(tab => (
                         <button
                             key={tab.id}
                             onClick={() => setActive(tab.id)}
-                            className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                            className={`flex items-center gap-2 px-3 sm:px-5 py-3 -mb-px text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
                                 active === tab.id
                                     ? 'border-violet-600 text-violet-600 dark:text-violet-400 dark:border-violet-400'
                                     : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'

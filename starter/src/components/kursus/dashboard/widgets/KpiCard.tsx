@@ -24,7 +24,7 @@ const COLOR_MAP: Record<KpiColor, { bg: string; text: string; icon: string }> = 
 const KpiCard = ({ icon, label, value, sub, color, href, loading }: KpiCardProps) => {
     const c = COLOR_MAP[color]
     const inner = (
-        <div className={`rounded-xl border border-gray-200 dark:border-gray-700 p-5 ${c.bg} hover:shadow-md transition-shadow`}>
+        <div className={`h-full rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5 ${c.bg} hover:shadow-md transition-shadow`}>
             <div className={`w-10 h-10 rounded-lg ${c.icon} flex items-center justify-center text-xl mb-3`}>
                 {icon}
             </div>
@@ -32,7 +32,8 @@ const KpiCard = ({ icon, label, value, sub, color, href, loading }: KpiCardProps
             {loading ? (
                 <div className="h-8 w-20 bg-gray-200 dark:bg-gray-700 rounded animate-pulse mb-2" />
             ) : (
-                <p className={`text-3xl font-bold ${c.text} leading-tight mb-1`}>{value}</p>
+                // Kartu di HP selebar setengah layar: nominal panjang ("Rp 191.310.000") perlu huruf lebih kecil.
+                <p className={`text-lg sm:text-3xl font-bold ${c.text} leading-tight mb-1 [overflow-wrap:anywhere]`}>{value}</p>
             )}
             {sub && <p className="text-xs text-gray-400 dark:text-gray-500">{sub}</p>}
         </div>

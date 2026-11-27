@@ -47,7 +47,8 @@ const SiswaDetailHeader = ({
 }: SiswaDetailHeaderProps) => {
     return (
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-5">
-            <div className="flex items-start justify-between gap-4">
+            {/* HP: data siswa di atas, tombol aksi di bawah (membungkus) — dulu berdampingan & melebarkan halaman */}
+            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div className="flex flex-col gap-2 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                         <h4 className="text-gray-900 dark:text-gray-50 m-0">{siswa.nama_siswa}</h4>
@@ -76,7 +77,7 @@ const SiswaDetailHeader = ({
                         />
                     </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 md:shrink-0">
                     {bolehInputKelas && (
                         <Button
                             size="sm"

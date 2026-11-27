@@ -34,7 +34,7 @@ const SiswaKelasTable = ({ data, onConvert, onChangeKelas, onEdit, onHapus }: Si
 
     return (
         <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[720px] text-sm">
                 <thead>
                     <tr className="border-b border-gray-100 dark:border-gray-700">
                         <th className="text-left py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide w-10">No</th>

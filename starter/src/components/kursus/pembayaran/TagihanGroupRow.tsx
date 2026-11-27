@@ -26,7 +26,7 @@ interface TagihanGroupRowProps {
     onToggle: () => void
     onBatalkan: (tagihan: ITagihan) => void
     onCetak: (tagihan: ITagihan) => void
-    onViewPembayaran: (p: IPembayaran) => void
+    onViewPembayaran: (p: IPembayaran, tagihan: ITagihan) => void
     onCetakPembayaran: (p: IPembayaran) => void
     bolehCatatPembayaran: boolean
     bolehBatalkan: boolean
@@ -170,7 +170,7 @@ const TagihanGroupRow = ({
                     pembayaran={p}
                     namaTagihan={tagihan.nama_tagihan ?? tagihan.nama_biaya ?? null}
                     cetakLoading={cetakPembayaranLoadingId === p.id_pembayaran}
-                    onView={() => onViewPembayaran(p)}
+                    onView={() => onViewPembayaran(p, tagihan)}
                     onCetak={() => onCetakPembayaran(p)}
                 />
             ))}

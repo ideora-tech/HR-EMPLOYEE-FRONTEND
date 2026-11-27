@@ -157,7 +157,7 @@ const SiswaTagihanTable = ({ data, loading = false, bolehCatatPembayaran }: Sisw
             ) : (
                 <>
                     <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
+                        <table className="w-full min-w-[720px] text-sm">
                             <thead>
                                 <tr className="border-b border-gray-100 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-800/40">
                                     <th className="text-left py-2.5 px-4 text-xs font-semibold text-gray-400 uppercase tracking-wide w-10">No</th>

@@ -12,8 +12,9 @@ const ReminderList = ({ items }: { items: ReminderItem[] }) => {
     }
     return (
         <ul className="divide-y divide-gray-100 dark:divide-gray-700">
-            {items.map(item => (
-                <li key={item.id_siswa} className="flex items-center gap-3 py-3">
+            {items.map((item, i) => (
+                // Siswa yang ikut lebih dari satu kelas muncul lebih dari sekali.
+                <li key={`${item.id_siswa}-${i}`} className="flex items-center gap-3 py-3">
                     <div className="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center text-xs font-bold text-amber-600 shrink-0">
                         {item.nama_siswa.slice(0, 2).toUpperCase()}
                     </div>

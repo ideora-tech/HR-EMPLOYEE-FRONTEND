@@ -13,6 +13,7 @@ import useIzin from '@/utils/hooks/useIzin'
 import { parseApiError } from '@/utils/parseApiError'
 import { formatRupiah } from '@/utils/formatNumber'
 import TagihanGroupRow from './TagihanGroupRow'
+import TagihanGroupCard from './TagihanGroupCard'
 import type { ITagihan, IPembayaran, ICreateTagihanBulk } from '@/@types/kursus.types'
 
 const STATUS_OPTIONS = [
@@ -70,6 +71,8 @@ const PembayaranListPageInner = () => {
 
     // ── view detail pembayaran ──
     const [viewTarget, setViewTarget] = useState<IPembayaran | null>(null)
+    // Tagihan pemilik pembayaran yang sedang dilihat — ditampilkan di dialog "Untuk Tagihan".
+    const [viewTagihan, setViewTagihan] = useState<ITagihan | null>(null)
     const [deletePembayaranLoading, setDeletePembayaranLoading] = useState(false)
 
     // ── batalkan tagihan ──
@@ -130,8 +133,9 @@ const PembayaranListPageInner = () => {
         }
     }
 
-    const handleViewPembayaran = (p: IPembayaran) => {
+    const handleViewPembayaran = (p: IPembayaran, tagihan: ITagihan) => {
         setViewTarget(p)
+        setViewTagihan(tagihan)
     }
 
     const handleCetakPembayaran = async (p: IPembayaran) => {
@@ -245,7 +249,8 @@ const PembayaranListPageInner = () => {
 
             <Card
                 header={{
-                    content: <h4>Riwayat Tagihan & Pembayaran</h4>,
+                    content: <h4 className="text-lg sm:text-xl">Riwayat Tagihan & Pembayaran</h4>,
+                    className: 'flex-wrap gap-3',
                     extra: bolehBuatTagihan && (
                         <Button
                             variant="solid"
@@ -295,8 +300,34 @@ const PembayaranListPageInner = () => {
                     )}
                 </div>
 
-                {/* Table */}
-                <div className="overflow-x-auto">
+                {/* HP: kartu per tagihan — tabel 8 kolom tidak muat di layar sempit */}
+                <div className="md:hidden border-t border-gray-100 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
+                    {loading && <p className="py-10 text-center text-sm text-gray-400">Memuat...</p>}
+                    {!loading && list.length === 0 && (
+                        <p className="py-10 text-center text-sm text-gray-400">Tidak ada data</p>
+                    )}
+                    {!loading && list.map((tagihan) => (
+                        <TagihanGroupCard
+                            key={tagihan.id_tagihan}
+                            tagihan={tagihan}
+                            expanded={expandedIds.has(tagihan.id_tagihan)}
+                            loadingExpand={loadingExpandIds.has(tagihan.id_tagihan)}
+                            pembayaran={pembayaranCache[tagihan.id_tagihan] ?? []}
+                            cetakLoadingId={cetakLoadingId}
+                            cetakPembayaranLoadingId={cetakPembayaranLoadingId}
+                            onToggle={() => handleToggle(tagihan.id_tagihan)}
+                            onBatalkan={setBatalkanTarget}
+                            onCetak={handleCetak}
+                            onViewPembayaran={handleViewPembayaran}
+                            onCetakPembayaran={handleCetakPembayaran}
+                            bolehCatatPembayaran={punya('kursus_pembayaran.create')}
+                            bolehBatalkan={punya('kursus_tagihan.batalkan')}
+                        />
+                    ))}
+                </div>
+
+                {/* Desktop: tabel */}
+                <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/10">
@@ -345,7 +376,7 @@ const PembayaranListPageInner = () => {
                 </div>
 
                 {/* Pagination */}
-                <div className="flex items-center justify-between mt-4 px-4 pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 mt-4 px-4 pb-4">
                     <Pagination
                         pageSize={pageSize}
                         currentPage={currentPage}
@@ -371,6 +402,7 @@ const PembayaranListPageInner = () => {
             {/* Detail pembayaran modal */}
             <PembayaranDetailModal
                 pembayaran={viewTarget}
+                tagihan={viewTagihan}
                 cetakLoading={cetakPembayaranLoadingId === viewTarget?.id_pembayaran}
                 deleteLoading={deletePembayaranLoading}
                 onClose={() => setViewTarget(null)}

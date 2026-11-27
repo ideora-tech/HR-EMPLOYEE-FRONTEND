@@ -86,7 +86,7 @@ const TabSiswa = () => {
                         <h6 className="font-semibold text-gray-700 dark:text-gray-200">Siswa dengan Tunggakan</h6>
                         {data && <span className="text-xs bg-red-100 text-red-600 font-bold px-2 py-0.5 rounded-full">{data.siswa_dengan_tunggakan} siswa</span>}
                     </div>
-                    <table className="w-full text-sm">
+                    <div className="overflow-x-auto"><table className="w-full min-w-[460px] text-sm">
                         <thead className="bg-gray-50 dark:bg-gray-800/60">
                             <tr>
                                 {['Nama', 'Kelas', 'Tunggakan', 'Status'].map(h => (
@@ -99,8 +99,9 @@ const TabSiswa = () => {
                                 [...Array(4)].map((_, i) => (
                                     <tr key={i}><td colSpan={4} className="px-4 py-3"><div className="h-4 bg-gray-100 dark:bg-gray-700 rounded animate-pulse" /></td></tr>
                                 ))
-                            ) : (data?.tunggakan_list ?? []).map(t => (
-                                <tr key={t.id_siswa} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                            ) : (data?.tunggakan_list ?? []).map((t, i) => (
+                                // Satu siswa bisa punya beberapa baris (beda kelas/tagihan) — id_siswa saja tidak unik.
+                                <tr key={`${t.id_siswa}-${i}`} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
                                     <td className="px-4 py-2.5 font-medium">{t.nama_siswa}</td>
                                     <td className="px-4 py-2.5 text-gray-500 text-xs">{t.nama_kelas}</td>
                                     <td className="px-4 py-2.5 font-bold text-red-500">{formatRupiah(t.nominal)}</td>
@@ -112,7 +113,7 @@ const TabSiswa = () => {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </table></div>
                 </div>
 
                 <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5">

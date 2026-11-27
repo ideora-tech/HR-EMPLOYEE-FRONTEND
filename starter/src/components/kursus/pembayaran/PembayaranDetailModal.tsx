@@ -6,7 +6,7 @@ import ConfirmDialog from '@/components/shared/ConfirmDialog'
 import { HiOutlineDocumentDownload, HiOutlineTrash, HiOutlinePhotograph, HiOutlineExternalLink } from 'react-icons/hi'
 import { formatRupiah } from '@/utils/formatNumber'
 import { toProxyFileUrl } from '@/utils/fileUrl'
-import type { IPembayaran } from '@/@types/kursus.types'
+import type { IPembayaran, ITagihan } from '@/@types/kursus.types'
 
 const STATUS_KONFIRMASI: Record<number, { label: string; cls: string }> = {
     0: { label: 'Menunggu Konfirmasi', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' },
@@ -31,6 +31,8 @@ function fmtDate(d: string | null | undefined): string {
 
 interface Props {
     pembayaran: IPembayaran | null
+    /** Tagihan yang dibayar — supaya jelas pembayaran ini untuk tagihan apa. */
+    tagihan?: ITagihan | null
     cetakLoading: boolean
     deleteLoading: boolean
     onClose: () => void
@@ -39,7 +41,7 @@ interface Props {
     bolehHapus: boolean
 }
 
-const PembayaranDetailModal = ({ pembayaran, cetakLoading, deleteLoading, onClose, onCetak, onDelete, bolehHapus }: Props) => {
+const PembayaranDetailModal = ({ pembayaran, tagihan, cetakLoading, deleteLoading, onClose, onCetak, onDelete, bolehHapus }: Props) => {
     const [showConfirm, setShowConfirm] = useState(false)
     const [alasanHapus, setAlasanHapus] = useState('')
 
@@ -79,6 +81,19 @@ const PembayaranDetailModal = ({ pembayaran, cetakLoading, deleteLoading, onClos
                 <div className="flex flex-col gap-2.5 text-sm mb-5">
                     <InfoRow label="Tanggal Bayar" value={fmtDate(pembayaran.tanggal_bayar)} />
                     <InfoRow label="Nama Siswa" value={pembayaran.nama_siswa ?? '—'} />
+                    {tagihan && (
+                        <InfoRow
+                            label="Untuk Tagihan"
+                            value={
+                                <>
+                                    {tagihan.nama_tagihan ?? tagihan.nama_biaya ?? tagihan.periode_label ?? 'Tagihan'}
+                                    {tagihan.nomor_kwitansi && (
+                                        <span className="block text-xs text-gray-400 font-mono">{tagihan.nomor_kwitansi}</span>
+                                    )}
+                                </>
+                            }
+                        />
+                    )}
                     <InfoRow label="Metode" value={METODE_LABEL[pembayaran.metode] ?? pembayaran.metode} />
                     {pembayaran.referensi && (
                         <InfoRow label="No. Referensi" value={pembayaran.referensi} mono />
@@ -153,10 +168,11 @@ const PembayaranDetailModal = ({ pembayaran, cetakLoading, deleteLoading, onClos
                     </div>
                 )}
 
-                {/* Actions */}
-                <div className="flex items-center justify-between gap-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+                {/* Actions — di HP tombol bertumpuk penuh lebar supaya tidak keluar dialog */}
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between pt-3 border-t border-gray-100 dark:border-gray-700">
                     {bolehHapus && (
                         <Button
+                            className="w-full sm:w-auto"
                             variant="plain"
                             customColorClass={() =>
                                 'text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 border-transparent'
@@ -168,9 +184,10 @@ const PembayaranDetailModal = ({ pembayaran, cetakLoading, deleteLoading, onClos
                             Hapus
                         </Button>
                     )}
-                    <div className="flex gap-2">
-                        <Button variant="plain" onClick={onClose}>Tutup</Button>
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:ml-auto">
+                        <Button className="w-full sm:w-auto" variant="plain" onClick={onClose}>Tutup</Button>
                         <Button
+                            className="w-full sm:w-auto"
                             variant="solid"
                             customColorClass={() =>
                                 'bg-violet-600 hover:bg-violet-700 active:bg-violet-800 text-white border-violet-600'
@@ -232,7 +249,7 @@ const PembayaranDetailModal = ({ pembayaran, cetakLoading, deleteLoading, onClos
 
 interface InfoRowProps {
     label: string
-    value: string
+    value: React.ReactNode
     bold?: boolean
     mono?: boolean
     valueClass?: string
@@ -240,10 +257,10 @@ interface InfoRowProps {
 
 const InfoRow = ({ label, value, bold, mono, valueClass }: InfoRowProps) => (
     <div className="flex gap-2">
-        <span className="w-36 flex-shrink-0 text-gray-500 dark:text-gray-400">{label}</span>
+        <span className="w-28 sm:w-36 flex-shrink-0 text-gray-500 dark:text-gray-400">{label}</span>
         <span
             className={[
-                'flex-1 text-gray-800 dark:text-gray-100',
+                'flex-1 min-w-0 break-words text-gray-800 dark:text-gray-100',
                 bold ? 'font-semibold' : '',
                 mono ? 'font-mono text-xs' : '',
                 valueClass ?? '',

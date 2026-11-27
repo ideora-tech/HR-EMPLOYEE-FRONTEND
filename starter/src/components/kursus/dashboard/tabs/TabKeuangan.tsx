@@ -90,7 +90,7 @@ const TabKeuangan = () => {
                         </span>
                     )}
                 </div>
-                <table className="w-full text-sm">
+                <div className="overflow-x-auto"><table className="w-full min-w-[460px] text-sm">
                     <thead className="bg-gray-50 dark:bg-gray-800/60">
                         <tr>
                             {['Siswa', 'Jumlah', 'Metode', 'Tanggal'].map(h => (
@@ -120,7 +120,7 @@ const TabKeuangan = () => {
                             ))
                         )}
                     </tbody>
-                </table>
+                </table></div>
             </div>
         </div>
     )
